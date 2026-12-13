@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영어 공부 대시보드</title>
+<meta name="description" content="흩어진 영어 공부 사이트 7개를 한 화면에서 — 오늘 할 공부, 앱별 진도, 연속 학습일">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11151d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="영어 공부">
+<style>
+@font-face{font-family:Pretendard;font-weight:400;font-display:swap;src:url(fonts/Pretendard-Regular.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:700;font-display:swap;src:url(fonts/Pretendard-Bold.woff2) format("woff2")}
+:root{
+  --bg:#f6f7fb;--card:#fff;--ink:#1b2030;--sub:#5d6475;--line:#e4e7ef;--soft:#eef1f7;
+  --accent:#3563e9;--good:#1f9d6b;--warn:#c9731b;
+  --speak:#3563e9;--write:#8a4fd8;--exam:#d8543a;--read:#1f9d6b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11151d;--card:#1a1f2a;--ink:#e9ecf3;--sub:#9aa2b4;--line:#2a3140;--soft:#222938;
+  --accent:#7c9bff;--good:#4cc795;--warn:#f0a35a;
+  --speak:#7c9bff;--write:#b58cf0;--exam:#f08a72;--read:#4cc795;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 18px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+.date{color:var(--sub);font-size:14px;margin-top:2px}
+h2{font-size:17px;margin:28px 0 10px;letter-spacing:-.01em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+
+/* 요약 */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px}
+.kpi b{display:block;font-size:26px;line-height:1.1;letter-spacing:-.02em}
+.kpi span{color:var(--sub);font-size:13px}
+
+/* 주간 달력 */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.day{text-align:center;font-size:12px;color:var(--sub)}
+.dot{margin:4px auto 0;width:100%;max-width:44px;aspect-ratio:1;border-radius:12px;background:var(--soft);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--ink)}
+.dot.l1{background:color-mix(in srgb,var(--good) 30%,var(--soft))}
+.dot.l2{background:color-mix(in srgb,var(--good) 60%,var(--soft));color:#fff}
+.dot.l3{background:var(--good);color:#fff}
+.day.today .dot{outline:2px solid var(--accent);outline-offset:2px}
+.legend{color:var(--sub);font-size:12px;margin-top:10px}
+
+/* 오늘 할 것 */
+.todo{display:grid;gap:8px}
+.todo a{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px}
+.todo a:active{transform:scale(.99)}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.todo .t{font-weight:700}
+.todo .s{color:var(--sub);font-size:13px}
+.todo .go{margin-left:auto;color:var(--sub);font-size:20px}
+.alldone{color:var(--good);font-weight:700}
+
+/* 영역 탭 */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;
+  padding:6px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* 앱 카드 */
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:640px){.grid{grid-template-columns:1fr 1fr}.summary{grid-template-columns:repeat(3,1fr)}}
+.app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;
+  border-top:4px solid var(--c)}
+.app .top{display:flex;align-items:center;gap:8px}
+.tag{font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);
+  padding:2px 8px;border-radius:999px}
+.when{margin-left:auto;font-size:12px;color:var(--sub)}
+.when.today{color:var(--good);font-weight:700}
+.app h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.app h3 a::after{content:" ›";color:var(--sub)}
+.stat{font-size:14px;color:var(--sub)}
+.bar{height:6px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.subs a{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--sub)}
+.open{margin-top:2px;align-self:flex-start;background:var(--c);color:#fff;font-weight:700;font-size:14px;
+  padding:8px 16px;border-radius:10px}
+@media (prefers-color-scheme:dark){.open{color:#11151d}}
+
+footer{color:var(--sub);font-size:13px;margin-top:32px;line-height:1.7}
+footer button{font:inherit;font-size:13px;color:var(--sub);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>영어 공부 대시보드</h1>
+      <div class="date" id="today"></div>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="요약">
+    <div class="kpi"><b id="streak">0</b><span>연속 학습일</span></div>
+    <div class="kpi"><b id="weekDays">0</b><span>이번 주 공부한 날</span></div>
+    <div class="kpi"><b id="todayApps">0</b><span>오늘 연 앱</span></div>
+  </section>
+
+  <h2>이번 주</h2>
+  <div class="panel">
+    <div class="week" id="week"></div>
+    <div class="legend">칸 안 숫자 = 그날 공부한 앱 수</div>
+  </div>
+
+  <h2>오늘 할 것</h2>
+  <div class="todo" id="todo"></div>
+
+  <h2>공부 앱</h2>
+  <div class="tabs" id="tabs" role="toolbar" aria-label="영역 고르기"></div>
+  <div class="grid" id="apps"></div>
+
+  <footer>
+    진도는 각 앱이 이 기기 브라우저에 저장한 기록을 읽어서 보여 줍니다. 대시보드는 기록을 읽기만 하고 고치지 않습니다.<br>
+    다른 기기에서 한 공부는 그 기기에서만 보입니다.<br>
+    <button id="refresh" type="button">다시 읽기</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var BASE = location.hostname.endsWith('github.io') ? '' : 'https://gywn000929-bot.github.io';
+var AREAS = {'말하기':'--speak','쓰기':'--write','시험':'--exam','읽기':'--read'};
+
+/* ---------- 도우미 ---------- */
+function J(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function fromTs(ts){ var n = Number(ts); return isFinite(n) && n > 1e11 ? ymd(new Date(n)) : null; }
+/* '2026-1-5', '2026-01-05', ISO 문자열 → 'YYYY-MM-DD' */
+function norm(s){
+  if(s == null) return null;
+  var m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  return m ? m[1]+'-'+pad(m[2])+'-'+pad(m[3]) : null;
+}
+function cnt(o){
+  if(!o) return 0;
+  if(Array.isArray(o)) return o.length;
+  if(typeof o === 'object') return Object.keys(o).filter(function(k){ return o[k]; }).length;
+  return 0;
+}
+var TODAY = ymd(new Date());
+function daysAgo(d){
+  if(!d) return Infinity;
+  var a = new Date(TODAY+'T00:00:00'), b = new Date(d+'T00:00:00');
+  return Math.round((a - b) / 864e5);
+}
+function whenText(d){
+  var n = daysAgo(d);
+  if(n === Infinity) return '아직 기록 없음';
+  if(n <= 0) return '오늘 공부함';
+  if(n === 1) return '어제';
+  return n + '일 전';
+}
+
+/* ---------- 앱 목록과 기록 읽기 ----------
+   read()는 { stat: 보여 줄 글, pct: 0~1 또는 null, dates: ['YYYY-MM-DD',...], next: 오늘 할 일 문구 } 를 돌려준다. */
+var APPS = [
+  { id:'english-speak', area:'말하기', name:'Speak Up! 회화 문법', path:'/english-speak/',
+    subs:[['문제 은행','/english-speak/questions.html']],
+    read:function(){
+      var n = cnt(J('speakup_progress_v2'));
+      var q = J('qmaster_v2') || {};
+      var wrong = cnt(q.wrong);
+      return { stat: '유닛 '+n+' / 145 끝냄' + (wrong ? ' · 틀린 문제 '+wrong+'개' : ''), pct: n/145, dates: [],
+        next: n >= 145 ? '틀린 문제 다시 풀기' : (n+1)+'번째 유닛 이어서 하기' };
+    } },
+  { id:'speaking', area:'말하기', name:'Speaking 연습실', path:'/speaking/',
+    subs:[['상황 회화','/speaking/english-talk.html'],['매일 영어 사전','/speaking/daily-english-dict.html']],
+    read:function(){
+      var mine = J('ded-mine') || [];
+      return { stat: mine.length ? '내 표현 '+mine.length+'개 모음' : '상황 회화 · 매일 영어 사전', pct: null, dates: [],
+        next: '상황 회화 하나 소리 내어 따라 하기' };
+    } },
+  { id:'English-writing', area:'쓰기', name:'영어 문장 만들기', path:'/English-writing/',
+    read:function(){
+      var P = J('esmt-v2') || {};
+      var n = cnt(P.items), days = P.days || {};
+      var dates = Object.keys(days).filter(function(k){ return days[k]; }).map(norm);
+      var t = days[new Date().toISOString().slice(0,10)] || 0;
+      return { stat: '연습한 문장 '+n+'개' + (t ? ' · 오늘 '+t+'번' : ''), pct: null, dates: dates,
+        next: '문장 10개 영작하기' };
+    } },
+  { id:'opic-study', area:'시험', name:'OPIc 포켓 (IH+)', path:'/opic-study/',
+    read:function(){
+      var s = J('opic-pocket-v2') || {};
+      var act = s.activity || {};
+      var dates = Object.keys(act).filter(function(k){ return act[k] && act[k].length; }).map(norm);
+      var todayN = (act[TODAY] || []).length, goal = s.goal || 60;
+      return { stat: '익힌 카드 '+cnt(s.done)+'장 · 오늘 '+todayN+' / '+goal, pct: Math.min(1, todayN/goal), dates: dates,
+        next: '오늘 목표 '+goal+'장 중 '+todayN+'장 했어요 — 이어서 하기', pctLabel: '오늘 목표' };
+    } },
+  { id:'toeic-opic-hub', area:'시험', name:'영어 공부방 (OPIc IH 1000 · 토익 보카)', path:'/toeic-opic-hub/',
+    subs:[['OPIc IH 1000','/toeic-opic-hub/opic_ih_daily_english.html'],['토익 보카 30일','/toeic-opic-hub/hackers_toeic_vocab_30.html']],
+    read:function(){
+      var S = J('opic-ih-1000') || {};
+      var done = cnt(S.done), words = cnt(J('hv_checked'));
+      var dates = [];
+      if(S.streak && S.streak.last) dates.push(fromTs(S.streak.last));
+      if(S.today && S.today.d && S.today.ids && S.today.ids.length) dates.push(fromTs(S.today.d));
+      var hv = J('hv_today');
+      if(hv && hv.keys && hv.keys.length) dates.push(norm(hv.d));
+      return { stat: 'OPIc 문장 '+done+' / 1000 · 토익 단어 '+words+'개 체크', pct: done/1000, dates: dates,
+        next: '토익 단어 하루치 + OPIc 문장 이어서' };
+    } },
+  { id:'WSJ', area:'읽기', name:'WSJ 신문 읽기', path:'/WSJ/',
+    read:function(){
+      var acts = J('wsj_activity') || [];
+      var dates = acts.map(function(a){ return a && fromTs(a.t); });
+      var rd = cnt(J('wsj_read')), voc = cnt(J('wsj_vocab'));
+      return { stat: '읽은 기사 '+rd+'개 · 단어장 '+voc+'개', pct: null, dates: dates,
+        next: '기사 한 편 읽고 단어 저장하기' };
+    } },
+  { id:'read', area:'읽기', name:'Book Study 원서 읽기', path:'/read/',
+    subs:[['한국 문학 서재','/read/ko/']],
+    read:function(){
+      var S = J('bookstudy_v1') || {};
+      return { stat: '읽은 장 '+cnt(S.read)+'개 · 저장한 단어 '+cnt(S.words)+'개', pct: null, dates: [],
+        next: '읽던 원서 한 장 이어서 읽기' };
+    } }
+];
+
+/* 대시보드·각 앱의 "← 대시보드" 링크가 남기는 "열어 본 날" 기록 */
+var SEEN_KEY = 'hub_seen';
+function seen(){ return J(SEEN_KEY) || {}; }
+function markSeen(id){
+  try{
+    var o = seen(), cut = ymd(new Date(Date.now() - 120*864e5));
+    (o[id] = o[id] || {})[TODAY] = 1;
+    Object.keys(o).forEach(function(a){ Object.keys(o[a]).forEach(function(d){ if(d < cut) delete o[a][d]; }); });
+    localStorage.setItem(SEEN_KEY, JSON.stringify(o));
+  }catch(e){}
+}
+
+/* ---------- 그리기 ---------- */
+var area = '전체';
+function collect(){
+  var sn = seen();
+  return APPS.map(function(a){
+    var r;
+    try{ r = a.read(); }catch(e){ r = { stat:'기록을 읽지 못했어요', pct:null, dates:[], next:'열어서 공부하기' }; }
+    var ds = {};
+    (r.dates || []).concat(Object.keys(sn[a.id] || {})).forEach(function(d){ if(d && d <= TODAY) ds[d] = 1; });
+    var list = Object.keys(ds).sort();
+    return { app:a, r:r, dates:ds, last: list.length ? list[list.length-1] : null };
+  });
+}
+
+function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
+
+function render(){
+  var data = collect();
+  var dw = ['일','월','화','수','목','금','토'], now = new Date();
+  document.getElementById('today').textContent =
+    now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+dw[now.getDay()]+'요일';
+
+  /* 날짜별 공부한 앱 수 */
+  var perDay = {};
+  data.forEach(function(x){ Object.keys(x.dates).forEach(function(d){ perDay[d] = (perDay[d] || 0) + 1; }); });
+
+  /* 연속 학습일: 오늘 아직 안 했으면 어제부터 센다 */
+  var streak = 0, d = new Date();
+  if(!perDay[ymd(d)]) d.setDate(d.getDate() - 1);
+  while(perDay[ymd(d)]){ streak++; d.setDate(d.getDate() - 1); }
+  document.getElementById('streak').textContent = streak + '일';
+
+  /* 이번 주(월~일) */
+  var mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  var week = document.getElementById('week'); week.innerHTML = '';
+  var wd = 0;
+  for(var i = 0; i < 7; i++){
+    var day = new Date(mon); day.setDate(mon.getDate() + i);
+    var key = ymd(day), n = perDay[key] || 0;
+    if(n) wd++;
+    var c = el('div', 'day' + (key === TODAY ? ' today' : ''));
+    c.innerHTML = dw[day.getDay()] + '<div class="dot' + (n ? ' l' + Math.min(3, n) : '') + '">' + (n || '') + '</div>';
+    c.title = key + ' · ' + n + '개 앱';
+    week.appendChild(c);
+  }
+  document.getElementById('weekDays').textContent = wd + '일';
+  document.getElementById('todayApps').textContent = (perDay[TODAY] || 0) + '개';
+
+  /* 오늘 할 것: 오늘 안 연 앱 중 가장 오래 쉰 것부터 3개 */
+  var todo = document.getElementById('todo'); todo.innerHTML = '';
+  var picks = data.filter(function(x){ return x.last !== TODAY; })
+    .sort(function(a, b){ return daysAgo(b.last) - daysAgo(a.last) || APPS.indexOf(a.app) - APPS.indexOf(b.app); })
+    .slice(0, 3);
+  if(!picks.length){
+    todo.appendChild(el('div', 'panel alldone', '오늘 7개 앱을 모두 열었어요. 잘했어요!'));
+  }
+  picks.forEach(function(x, i){
+    var a = el('a');
+    a.href = BASE + x.app.path;
+    a.dataset.id = x.app.id;
+    a.innerHTML = '<span class="num">' + (i + 1) + '</span><span><span class="t">' + esc(x.app.name) + '</span><br>' +
+      '<span class="s">' + esc(x.r.next) + ' · ' + esc(whenText(x.last)) + '</span></span><span class="go">›</span>';
+    todo.appendChild(a);
+  });
+
+  /* 영역 탭 */
+  var tabs = document.getElementById('tabs'); tabs.innerHTML = '';
+  ['전체'].concat(Object.keys(AREAS)).forEach(function(name){
+    var b = el('button', null, esc(name));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(name === area));
+    b.onclick = function(){ area = name; render(); };
+    tabs.appendChild(b);
+  });
+
+  /* 앱 카드 */
+  var box = document.getElementById('apps'); box.innerHTML = '';
+  data.filter(function(x){ return area === '전체' || x.app.area === area; }).forEach(function(x){
+    var a = x.app, r = x.r, card = el('article', 'app');
+    card.style.setProperty('--c', 'var(' + AREAS[a.area] + ')');
+    var h = '<div class="top"><span class="tag">' + esc(a.area) + '</span>' +
+      '<span class="when' + (x.last === TODAY ? ' today' : '') + '">' + esc(whenText(x.last)) + '</span></div>' +
+      '<h3><a href="' + BASE + a.path + '" data-id="' + a.id + '">' + esc(a.name) + '</a></h3>' +
+      '<div class="stat">' + esc(r.stat) + '</div>';
+    if(r.pct != null){
+      h += '<div class="bar" role="progressbar" aria-label="' + esc(r.pctLabel || '진도') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        Math.round(r.pct * 100) + '"><i style="width:' + Math.max(0, Math.min(100, r.pct * 100)).toFixed(1) + '%"></i></div>';
+    }
+    if(a.subs){
+      h += '<div class="subs">' + a.subs.map(function(s){
+        return '<a href="' + BASE + s[1] + '" data-id="' + a.id + '">' + esc(s[0]) + '</a>';
+      }).join('') + '</div>';
+    }
+    h += '<a class="open" href="' + BASE + a.path + '" data-id="' + a.id + '">열기</a>';
+    card.innerHTML = h;
+    box.appendChild(card);
+  });
+}
+
+/* 앱으로 가는 링크를 누르면 "열어 본 날"로 기록 */
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('a[data-id]');
+  if(a) markSeen(a.dataset.id);
+});
+document.getElementById('refresh').onclick = render;
+/* 앱에서 돌아왔을 때 새 기록으로 다시 그림 */
+window.addEventListener('pageshow', render);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ TODAY = ymd(new Date()); render(); } });
+window.addEventListener('storage', render);
+render();
+
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
