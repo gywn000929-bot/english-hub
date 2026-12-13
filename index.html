@@ -56,6 +56,16 @@ h2{font-size:17px;margin:28px 0 10px;letter-spacing:-.01em}
 .day.today .dot{outline:2px solid var(--accent);outline-offset:2px}
 .legend{color:var(--sub);font-size:12px;margin-top:10px}
 
+/* 꺼내 쓰기 복습 */
+.hero{display:flex;align-items:center;gap:14px;margin-top:18px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#8a4fd8));
+  color:#fff;border-radius:18px;padding:16px 18px}
+.hero .ht{font-size:13px;opacity:.85}
+.hero b{display:block;font-size:19px;letter-spacing:-.01em}
+.hero .hs{font-size:13px;opacity:.9;margin-top:2px}
+.hero .hb{margin-left:auto;flex:none;background:#fff;color:#1b2030;font-weight:700;font-size:15px;padding:10px 16px;border-radius:12px}
+.hero.done{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.hero.done .hb{background:var(--soft)}
+
 /* 오늘 할 것 */
 .todo{display:grid;gap:8px}
 .todo a{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
@@ -112,13 +122,18 @@ footer button{font:inherit;font-size:13px;color:var(--sub);background:none;borde
   <section class="summary" aria-label="요약">
     <div class="kpi"><b id="streak">0</b><span>연속 학습일</span></div>
     <div class="kpi"><b id="weekDays">0</b><span>이번 주 공부한 날</span></div>
-    <div class="kpi"><b id="todayApps">0</b><span>오늘 연 앱</span></div>
+    <div class="kpi"><b id="todayApps">0</b><span>오늘 공부한 곳</span></div>
   </section>
+
+  <a class="hero" id="hero" href="review.html">
+    <div><div class="ht">하루 10분 · 배운 걸 내 입으로</div><b>꺼내 쓰기 복습</b><div class="hs" id="heroSub"></div></div>
+    <span class="hb" id="heroBtn">시작</span>
+  </a>
 
   <h2>이번 주</h2>
   <div class="panel">
     <div class="week" id="week"></div>
-    <div class="legend">칸 안 숫자 = 그날 공부한 앱 수</div>
+    <div class="legend">칸 안 숫자 = 그날 공부한 앱 수 (꺼내 쓰기 복습 포함)</div>
   </div>
 
   <h2>오늘 할 것</h2>
@@ -135,6 +150,7 @@ footer button{font:inherit;font-size:13px;color:var(--sub);background:none;borde
   </footer>
 </div>
 
+<script src="review-core.js"></script>
 <script>
 (function(){
 'use strict';
@@ -277,6 +293,21 @@ function render(){
   /* 날짜별 공부한 앱 수 */
   var perDay = {};
   data.forEach(function(x){ Object.keys(x.dates).forEach(function(d){ perDay[d] = (perDay[d] || 0) + 1; }); });
+  Object.keys(seen().review || {}).forEach(function(d){ if(d <= TODAY) perDay[d] = (perDay[d] || 0) + 1; });
+
+  /* 꺼내 쓰기 복습 */
+  if(window.HubReview){
+    var pl = HubReview.plan(null), hero = document.getElementById('hero');
+    var dueN = Math.min(pl.due, HubReview.DAILY_MAX - pl.day.done);
+    var newN = Math.min(pl.learned - pl.tracked > 0 ? pl.learned - pl.tracked : 0, HubReview.DAILY_NEW - pl.day.new);
+    var left = Math.max(0, dueN) + Math.max(0, newN);
+    var fresh = !pl.tracked && !pl.learned;
+    hero.classList.toggle('done', !fresh && left === 0);
+    document.getElementById('heroSub').textContent = fresh ? 'OPIc 핵심 문장 5개로 시작해요'
+      : left ? '오늘 ' + left + '장 · 복습 ' + Math.max(0, dueN) + ' + 새 카드 ' + Math.max(0, newN)
+      : '오늘 몫 끝! 내일 다시 만나요 (' + pl.day.done + '장 완료)';
+    document.getElementById('heroBtn').textContent = left || fresh ? '시작' : '더 보기';
+  }
 
   /* 연속 학습일: 오늘 아직 안 했으면 어제부터 센다 */
   var streak = 0, d = new Date();

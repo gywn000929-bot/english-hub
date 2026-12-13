@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>꺼내 쓰기 복습 · 영어 공부 대시보드</title>
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11151d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+@font-face{font-family:Pretendard;font-weight:400;font-display:swap;src:url(fonts/Pretendard-Regular.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:700;font-display:swap;src:url(fonts/Pretendard-Bold.woff2) format("woff2")}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1b2030;--sub:#5d6475;--line:#e4e7ef;--soft:#eef1f7;
+  --accent:#3563e9;--good:#1f9d6b;--warn:#c9731b;--bad:#d64545;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#11151d;--card:#1a1f2a;--ink:#e9ecf3;--sub:#9aa2b4;--line:#2a3140;--soft:#222938;
+  --accent:#7c9bff;--good:#4cc795;--warn:#f0a35a;--bad:#f07a7a}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:14px 16px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top a{text-decoration:none;color:var(--sub);font-size:14px}
+.top .prog{margin-left:auto;font-size:14px;color:var(--sub)}
+.pbar{height:5px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.pbar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+h1{font-size:23px;margin:4px 0 6px;letter-spacing:-.02em}
+.lead{color:var(--sub);margin:0 0 16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.steps{margin:0;padding-left:20px;color:var(--sub);font-size:15px}
+.steps b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--sub)}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.src span{font-size:13px;background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;font:inherit;font-weight:700;
+  padding:13px 18px;cursor:pointer;background:var(--accent);color:#fff;min-height:48px}
+@media (prefers-color-scheme:dark){.btn{color:#11151d}}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--sub)}
+
+/* 카드 */
+.tagline{display:flex;gap:6px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--sub)}
+.chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.chip.new{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.ask{font-size:20px;font-weight:700;line-height:1.45;letter-spacing:-.01em;margin:2px 0 10px}
+.hint{font-size:15px;color:var(--sub);margin:0}
+.hint b{color:var(--ink)}
+.hintbtn{background:none;border:1px dashed var(--line);color:var(--sub);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin-top:10px}
+textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+  font:inherit;font-size:17px;padding:12px;margin:12px 0 10px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.mic.on{background:var(--bad)}
+.listening{font-size:13px;color:var(--bad);min-height:18px;margin-top:6px}
+
+/* 정답 */
+.answer{font-size:19px;line-height:1.6;margin:4px 0 6px}
+.answer .w{border-radius:4px;padding:0 1px}
+.answer .hit{background:color-mix(in srgb,var(--good) 22%,transparent)}
+.answer .miss{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.answer .tgt{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.mine{font-size:15px;color:var(--sub);margin:0 0 8px}
+.score{font-size:14px;font-weight:700;margin:6px 0 2px}
+.score.good{color:var(--good)}.score.mid{color:var(--warn)}.score.low{color:var(--bad)}
+.extra{font-size:14px;color:var(--sub);margin-top:6px}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.grade button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:inherit;font-weight:700;font-size:15px;padding:10px 4px;cursor:pointer;min-height:56px}
+.grade button small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.grade button.g0{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.grade button.g2{border-color:color-mix(in srgb,var(--good) 60%,var(--line))}
+.grade button.suggest{outline:2px solid var(--accent);outline-offset:1px}
+.say{margin-top:10px}
+.kbd{display:none;font-size:12px;color:var(--sub);margin-top:10px}
+@media (hover:hover){.kbd{display:block}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="./">← 대시보드</a><span class="prog" id="prog"></span></div>
+  <div class="pbar" id="pbarWrap" hidden><i id="pbar" style="width:0"></i></div>
+
+  <!-- 시작 화면 -->
+  <section id="start">
+    <h1>꺼내 쓰기 복습</h1>
+    <p class="lead">7개 앱에서 <b>배운 단어·문장</b>을 모아, 잊어버릴 때쯤 다시 <b>내 입으로 꺼내 쓰게</b> 해요.</p>
+    <div class="stats">
+      <div class="stat"><b id="sToday">0</b><span>오늘 할 카드</span></div>
+      <div class="stat"><b id="sLearned">0</b><span>앱에서 배운 것</span></div>
+      <div class="stat"><b id="sTracked">0</b><span>복습 중</span></div>
+    </div>
+    <div class="panel">
+      <ol class="steps">
+        <li><b>한국어 문장</b>을 보고 영어로 <b>소리 내어 말하거나</b> 써요.</li>
+        <li>정답과 비교해요. 맞힌 단어는 초록, 빠진 단어는 빨강으로 보여요.</li>
+        <li>원어민 발음을 듣고 <b>한 번 따라 말해요</b>.</li>
+        <li>얼마나 쉬웠는지 고르면, 다음 복습 날짜가 정해져요 (1일 → 2일 → 4일 → 1주 → 2주 → 한 달).</li>
+      </ol>
+      <div class="src" id="srcList"></div>
+    </div>
+    <p class="note" id="startNote"></p>
+    <button class="btn wide" id="go" type="button">시작하기</button>
+  </section>
+
+  <!-- 카드 -->
+  <section id="card" hidden>
+    <div class="panel">
+      <div class="tagline"><span class="chip" id="cSrc"></span><span class="chip new" id="cNew" hidden>새 카드</span><span id="cTopic"></span></div>
+      <div class="ask" id="cAsk"></div>
+      <p class="hint" id="cHint"></p>
+      <button class="hintbtn" id="hintBtn" type="button">첫 글자 힌트</button>
+      <div id="tryBox">
+        <textarea id="said" placeholder="영어로 말하거나 써 보세요" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en"></textarea>
+        <div class="row">
+          <button class="btn ghost mic" id="mic" type="button">🎤 말하기</button>
+          <button class="btn" id="reveal" type="button">정답 보기</button>
+        </div>
+        <div class="listening" id="listening"></div>
+      </div>
+      <div id="ansBox" hidden>
+        <p class="mine" id="mine"></p>
+        <div class="answer" id="answer" lang="en"></div>
+        <div class="score" id="score"></div>
+        <div class="extra" id="extra"></div>
+        <div class="row say">
+          <button class="btn ghost" id="listen" type="button">🔊 원어민 발음</button>
+          <button class="btn ghost" id="shadow" type="button">🎤 따라 말하기</button>
+        </div>
+        <div class="listening" id="shadowMsg"></div>
+        <div class="grade" id="grade">
+          <button class="g0" data-g="0" type="button">다시<small>오늘 한 번 더</small></button>
+          <button data-g="1" type="button">어려움<small>내일</small></button>
+          <button class="g2" data-g="2" type="button">좋음<small id="nGood"></small></button>
+          <button data-g="3" type="button">쉬움<small id="nEasy"></small></button>
+        </div>
+      </div>
+      <div class="kbd">Enter 정답 보기 · 1~4 평가 · Space 발음 듣기</div>
+    </div>
+  </section>
+
+  <!-- 끝 -->
+  <section id="done" hidden>
+    <h1 id="dTitle">오늘 복습 끝!</h1>
+    <p class="lead" id="dLead"></p>
+    <div class="stats">
+      <div class="stat"><b id="dDone">0</b><span>오늘 복습한 카드</span></div>
+      <div class="stat"><b id="dOk">0%</b><span>좋음·쉬움 비율</span></div>
+      <div class="stat"><b id="dTomorrow">0</b><span>내일 다시 볼 카드</span></div>
+    </div>
+    <div class="panel" id="dTip"></div>
+    <a class="btn wide" href="./" style="text-decoration:none">대시보드로</a>
+  </section>
+</div>
+
+<script src="review-core.js"></script>
+<script>
+(function(){
+'use strict';
+var R = window.HubReview, bank = null, P = null, queue = [], idx = 0, cur = null, sessionDone = 0, retried = {};
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
+function strip(s){ return String(s || '').replace(/<[^>]+>/g, ''); }
+
+/* ---------- 카드 만들기 ----------
+   prompt: 한국어로 보여 줄 것 / answer: 꺼내야 할 영어(<b>로 핵심 표시) / hint: 핵심 표현 뜻 */
+function makeCard(x){
+  var b = bank && bank[x.id];
+  var c = { id:x.id, src:x.src, isNew:!!x.isNew, topic:'' };
+  if(b){
+    c.topic = b.topic || '';
+    if(x.id.indexOf('.s.') > 0){
+      /* OPIc 문장: 문장 자체를 꺼내 쓰기 */
+      c.ask = b.kr; c.answer = b.en; c.hint = b.pos ? '상황: ' + b.pos : '';
+      c.target = b.en; c.extra = b.ex ? '이어서 말하기: ' + b.ex + (b.exkr ? ' (' + b.exkr + ')' : '') : '';
+    }else if(b.ex && b.exkr){
+      /* 단어·표현: 예문 전체를 꺼내 쓰되, 핵심 표현의 뜻을 힌트로 */
+      c.ask = b.exkr; c.answer = b.ex; c.target = b.en;
+      c.hint = '핵심 표현: <b>' + esc(b.kr) + '</b>' + (b.pos && /^[a-z.]+$/.test(b.pos) ? ' (' + esc(b.pos) + ')' : '');
+      c.extra = esc(b.en) + ' = ' + esc(b.kr);
+    }else{
+      c.ask = b.kr; c.answer = '<b>' + esc(b.en) + '</b>'; c.target = b.en; c.hint = '';
+    }
+  }else if(x.sentence){
+    c.ask = x.kr; c.answer = esc(x.en); c.target = x.en; c.hint = '';
+    c.snap = { en:x.en, kr:x.kr, sentence:true };
+  }else{
+    c.ask = x.kr; c.answer = '<b>' + esc(x.en) + '</b>'; c.target = x.en;
+    c.hint = '이 뜻의 영어 단어를 말하고, 그 단어로 <b>내 문장 하나</b>도 만들어 보세요.';
+    c.extra = x.def ? 'Dictionary: ' + esc(x.def) : '';
+    c.snap = { en:x.en, kr:x.kr, def:x.def || '' };
+  }
+  if(!c.ask) return null;
+  return c;
+}
+
+/* ---------- 비교 ---------- */
+var WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu;
+function norm(w){ return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'"); }
+function words(s){ return (strip(s).match(WORD) || []).map(norm); }
+var STOP = {a:1,an:1,the:1};
+function compare(answerHtml, said){
+  var have = {};
+  words(said).forEach(function(w){ have[w] = (have[w] || 0) + 1; });
+  var tgt = {};
+  var m = answerHtml.match(/<b>(.*?)<\/b>/g);
+  words((m ? m.join(' ') : '').replace(/<\/?b>/g, ' ')).forEach(function(w){ tgt[w] = 1; });
+  var total = 0, hit = 0, tgtTotal = 0, tgtHit = 0;
+  /* 정답을 단어 단위로 칠한다(태그는 유지) */
+  var html = answerHtml.replace(/(<[^>]+>)|([\p{L}\p{N}]+(?:['’][\p{L}]+)?)/gu, function(all, tag, w){
+    if(tag) return tag;
+    var k = norm(w);
+    var ok = have[k] > 0;
+    if(ok) have[k]--;
+    if(!STOP[k]){ total++; if(ok) hit++; }
+    if(tgt[k]){ tgtTotal++; if(ok) tgtHit++; }
+    return '<span class="w ' + (ok ? 'hit' : 'miss') + (tgt[k] ? ' tgt' : '') + '">' + w + '</span>';
+  });
+  return { html:html, pct: total ? hit / total : 0, target: tgtTotal ? tgtHit / tgtTotal : (total ? hit / total : 0) };
+}
+
+/* ---------- 소리 ---------- */
+var voice = null;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  var vs = speechSynthesis.getVoices().filter(function(v){ return /^en[-_]US/i.test(v.lang); });
+  voice = vs.find(function(v){ return /Samantha|Google US|Jenny|Aria|Natural/i.test(v.name); }) || vs[0] || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(strip(text));
+  u.lang = 'en-US'; u.rate = .92; if(voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+function listen(onText, msgEl, btn){
+  if(!SR){ msgEl.textContent = '이 브라우저는 음성 인식을 지원하지 않아요. 소리 내어 말한 뒤 써 주세요.'; return; }
+  if(rec){ rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1;
+  var finalText = '';
+  btn.classList.add('on'); msgEl.textContent = '듣고 있어요… 말을 마치면 잠시 기다려요';
+  rec.onresult = function(e){
+    var t = '';
+    for(var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    finalText = t; onText(t, false);
+  };
+  rec.onerror = function(e){ msgEl.textContent = e.error === 'not-allowed' ? '마이크 권한을 허용해 주세요.' : '잘 안 들렸어요. 다시 눌러 주세요.'; };
+  rec.onend = function(){ btn.classList.remove('on'); rec = null; if(finalText){ msgEl.textContent = ''; onText(finalText, true); } else if(/듣고/.test(msgEl.textContent)) msgEl.textContent = ''; };
+  try{ rec.start(); }catch(e){ rec = null; btn.classList.remove('on'); }
+}
+
+/* ---------- 화면 ---------- */
+function show(id){ ['start','card','done'].forEach(function(s){ $(s).hidden = s !== id; }); }
+function intervalText(n){ return n <= 0 ? '오늘' : n === 1 ? '내일' : n < 7 ? n + '일 뒤' : n < 30 ? Math.round(n / 7) + '주 뒤' : Math.round(n / 30) + '달 뒤'; }
+
+function renderStart(){
+  P = R.plan(bank);
+  $('sToday').textContent = P.queue.length;
+  $('sLearned').textContent = P.learned;
+  $('sTracked').textContent = P.tracked;
+  var by = {};
+  R.learnedItems().forEach(function(x){ by[x.src] = (by[x.src] || 0) + 1; });
+  $('srcList').innerHTML = Object.keys(by).length
+    ? Object.keys(by).map(function(k){ return '<span>' + esc(k) + ' ' + by[k] + '</span>'; }).join('')
+    : '<span>아직 앱에서 "배웠다"로 표시한 게 없어요</span>';
+  var note = '';
+  if(P.starter) note = '아직 앱에서 배운 표시가 없어서, OPIc 핵심 문장 ' + P.newCount + '개로 시작해요. 토익 보카에서 단어를 체크하거나 OPIc IH 1000에서 카드를 완료하면 그것들이 여기로 모여요.';
+  else if(!P.queue.length) note = P.day.done ? '오늘 몫은 다 했어요. 내일 다시 와 주세요!' : '지금 복습할 카드가 없어요. 앱에서 단어를 더 배우면 여기로 모여요.';
+  else note = '복습할 카드 ' + Math.min(P.due, P.queue.length) + '장 + 새 카드 ' + P.newCount + '장 · 하루 ' + R.DAILY_MAX + '장까지';
+  $('startNote').textContent = note;
+  $('go').disabled = !P.queue.length;
+  show('start');
+}
+
+function start(){
+  queue = P.queue.map(makeCard).filter(Boolean);
+  idx = 0; sessionDone = 0; retried = {};
+  if(!queue.length){ finish(); return; }
+  $('pbarWrap').hidden = false;
+  next();
+}
+
+function next(){
+  if(idx >= queue.length){ finish(); return; }
+  cur = queue[idx];
+  $('prog').textContent = (idx + 1) + ' / ' + queue.length;
+  $('pbar').style.width = (idx / queue.length * 100) + '%';
+  $('cSrc').textContent = cur.src;
+  $('cNew').hidden = !cur.isNew;
+  $('cTopic').textContent = cur.topic;
+  $('cAsk').textContent = cur.ask;
+  $('cHint').innerHTML = cur.hint || '';
+  $('hintBtn').hidden = false; $('hintBtn').textContent = '첫 글자 힌트';
+  $('said').value = ''; $('listening').textContent = ''; $('shadowMsg').textContent = '';
+  $('tryBox').hidden = false; $('ansBox').hidden = true;
+  show('card');
+  if(matchMedia('(hover:hover)').matches) $('said').focus();
+}
+
+function hintText(){
+  return strip(cur.answer).split(/\s+/).map(function(w){
+    return w.replace(/\p{L}[\p{L}’']*/u, function(x){ return x.charAt(0) + x.slice(1).replace(/\p{L}/gu, '_'); });
+  }).join(' ');
+}
+
+function reveal(){
+  if(rec) rec.stop();
+  var said = $('said').value.trim();
+  var r = compare(cur.answer, said);
+  $('mine').textContent = said ? '내 답: ' + said : '내 답: (안 했어요)';
+  $('answer').innerHTML = r.html;
+  var p = Math.round(r.pct * 100);
+  var s = $('score');
+  if(!said){ s.textContent = ''; s.className = 'score'; }
+  else{
+    s.textContent = '정답 단어 ' + p + '% 맞힘' + (r.target >= 1 ? ' · 핵심 표현 ✓' : ' · 핵심 표현을 다시 봐요');
+    s.className = 'score ' + (p >= 85 ? 'good' : p >= 50 ? 'mid' : 'low');
+  }
+  $('extra').innerHTML = cur.extra || '';
+  var st = R.loadState().items[cur.id] || { b:0 };
+  var b2 = Math.min(R.INTERVALS.length - 1, st.b + 1), b3 = Math.min(R.INTERVALS.length - 1, st.b + 2);
+  $('nGood').textContent = intervalText(R.INTERVALS[b2]);
+  $('nEasy').textContent = intervalText(R.INTERVALS[b3]);
+  /* 추천 평가 */
+  var sug = !said ? 0 : (p >= 95 && r.target >= 1) ? 3 : (p >= 75 && r.target >= 1) ? 2 : p >= 45 ? 1 : 0;
+  [].forEach.call($('grade').children, function(btn){ btn.classList.toggle('suggest', +btn.dataset.g === sug); });
+  $('tryBox').hidden = true; $('hintBtn').hidden = true; $('ansBox').hidden = false;
+  speak(cur.answer);
+}
+
+function gradeIt(g){
+  if($('ansBox').hidden) return;
+  R.grade({ id:cur.id }, g, cur.snap);
+  sessionDone++;
+  /* "다시"는 이번에 한 번 더 (카드당 한 번까지) */
+  if(g === 0 && !retried[cur.id]){ retried[cur.id] = 1; var again = Object.assign({}, cur, { isNew:false }); queue.splice(Math.min(queue.length, idx + 4), 0, again); }
+  idx++;
+  next();
+}
+
+function finish(){
+  $('pbarWrap').hidden = true; $('prog').textContent = '';
+  var st = R.loadState(), t = R.today(), d = st.days[t] || { done:0, ok:0 };
+  var tomorrow = (function(){ var x = new Date(); x.setDate(x.getDate() + 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+  var tm = Object.keys(st.items).filter(function(id){ return st.items[id].due <= tomorrow; }).length;
+  $('dDone').textContent = d.done;
+  $('dOk').textContent = d.done ? Math.round(d.ok / d.done * 100) + '%' : '0%';
+  $('dTomorrow').textContent = tm;
+  $('dTitle').textContent = sessionDone ? '오늘 복습 끝!' : '오늘 할 카드가 없어요';
+  $('dLead').textContent = sessionDone ? '이번에 ' + sessionDone + '장을 꺼내 썼어요. 내일 다시 보면 훨씬 오래 기억에 남아요.' : '앱에서 새로 배우면 여기로 모여요.';
+  $('dTip').innerHTML = '<b>더 늘리는 한 가지</b><br><span class="note">오늘 틀린 문장 하나를 골라, 주어나 시간만 바꿔서 내 이야기로 <b>세 번</b> 소리 내어 말해 보세요. 예: "I get along with everyone at work." → "My sister gets along with everyone at school."</span>';
+  show('done');
+}
+
+/* ---------- 이벤트 ---------- */
+$('go').onclick = start;
+$('reveal').onclick = reveal;
+$('hintBtn').onclick = function(){ $('hintBtn').textContent = hintText(); };
+$('mic').onclick = function(){ listen(function(t, fin){ $('said').value = t; if(fin) reveal(); }, $('listening'), $('mic')); };
+$('listen').onclick = function(){ speak(cur.answer); };
+$('shadow').onclick = function(){
+  listen(function(t, fin){
+    if(!fin){ $('shadowMsg').textContent = t; return; }
+    var r = compare(cur.answer, t), p = Math.round(r.pct * 100);
+    $('shadowMsg').textContent = '따라 말하기: ' + p + '% ' + (p >= 85 ? '👍 좋아요' : '— 한 번 더 들어 보고 말해 봐요');
+    $('shadowMsg').style.color = p >= 85 ? 'var(--good)' : 'var(--warn)';
+  }, $('shadowMsg'), $('shadow'));
+};
+$('grade').onclick = function(e){ var b = e.target.closest('button'); if(b) gradeIt(+b.dataset.g); };
+$('said').addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); reveal(); } });
+document.addEventListener('keydown', function(e){
+  if($('card').hidden || e.target.tagName === 'TEXTAREA') return;
+  if(!$('ansBox').hidden && /^[1-4]$/.test(e.key)) gradeIt(+e.key - 1);
+  else if(!$('ansBox').hidden && e.key === ' '){ e.preventDefault(); speak(cur.answer); }
+});
+if(!SR){ $('mic').hidden = true; $('shadow').hidden = true; }
+
+fetch('data/bank.json').then(function(r){ return r.json(); }).then(function(b){ bank = b; renderStart(); })
+  .catch(function(){ bank = {}; renderStart(); });
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
