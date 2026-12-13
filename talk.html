@@ -116,7 +116,7 @@ label small{font-weight:400;color:var(--sub)}
 
   <div class="tabs" role="tablist">
     <button type="button" class="on" data-tab="practice">상황 연습</button>
-    <button type="button" data-tab="coach">내 문장 고치기</button>
+    <button type="button" data-tab="coach">번역·고치기</button>
     <button type="button" data-tab="hist">기록</button>
   </div>
 
@@ -178,14 +178,41 @@ label small{font-weight:400;color:var(--sub)}
       <textarea id="cEn" lang="en" autocapitalize="off" spellcheck="false" placeholder="예: When I was cleaning my house, I found some stuff that have memorable memory."></textarea>
       <div class="row">
         <button class="btn ghost mic" id="cMic" type="button">🎤 말하기</button>
-        <button class="btn" id="cApp" type="button">Claude 앱에서 고쳐 받기</button>
+        <button class="btn" id="cTr" type="button">번역·비교 (무료)</button>
       </div>
       <div class="listening" id="cListening"></div>
       <ul class="fix" id="quick" hidden></ul>
-      <p class="note" style="margin:8px 0 0">구독 중인 Claude 앱(claude.ai)으로 질문을 보내요. <b>추가 비용 없음.</b> 질문은 클립보드에도 복사돼서, 앱에 붙여넣기만 해도 돼요.</p>
-      <button class="hintbtn" id="cGo" type="button">API 키로 이 화면에서 바로 고치기 (유료)</button>
       <p class="err" id="cErr" hidden></p>
     </div>
+
+    <div class="panel" id="tRes" hidden>
+      <div id="tFwd">
+        <h3 class="note" style="margin:0 0 4px" id="tFwdLabel">이 한국어를 영어로</h3>
+        <p class="big" id="tEn" lang="en"></p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost" id="tListen" type="button">🔊 듣기</button>
+          <button class="btn ghost" id="tShadow" type="button">🎤 따라 말하기</button>
+        </div>
+        <div class="listening" id="tShadowMsg"></div>
+      </div>
+      <div class="sec" id="tCmpBox">
+        <h3>내 영어와 비교 <small class="note" style="font-weight:400">(초록 = 내가 말한 단어, 빨강 = 빠진 단어)</small></h3>
+        <div class="answer" id="tCmp" lang="en"></div>
+        <div class="score" id="tPct"></div>
+      </div>
+      <div class="sec" id="tBackBox">
+        <h3>내 영어는 이렇게 전달돼요</h3>
+        <p class="why" id="tBack"></p>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="tSave" type="button">복습 카드로 저장</button>
+      </div>
+      <p class="note" id="tSaved" hidden>저장했어요. 내일부터 "꺼내 쓰기 복습"에 나와요.</p>
+      <p class="note" style="margin:12px 0 0">번역기는 뜻은 정확하지만 딱딱한 문장이 나올 때가 있어요. 대화체로 다듬고 싶으면:</p>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" id="cApp" type="button">Claude 앱에서 다듬기 (구독, 무료)</button></div>
+      <p class="note" id="tVia" style="margin:8px 0 0"></p>
+    </div>
+    <p class="note" style="text-align:center;margin:-4px 0 12px"><button class="hintbtn" id="cGo" type="button">API 키로 이 화면에서 바로 고치기 (유료)</button></p>
 
     <div class="panel" id="appBox" hidden>
       <h2>Claude 앱에서 받은 문장 가져오기</h2>
@@ -356,7 +383,7 @@ function nextCard(){
   if(qi >= queue.length){ finishSet(); return; }
   cur = queue[qi];
   var c = cur.c;
-  $('prog').textContent = (qi + 1) + ' / ' + queue.length;
+  $('prog').textContent = $('practice').hidden ? '' : (qi + 1) + ' / ' + queue.length;
   $('cTheme').textContent = D.themes[c.t];
   $('cNew').hidden = !cur.isNew;
   $('cPos').textContent = '';
@@ -499,7 +526,7 @@ async function runCoach(){
   try{
     var r = await askClaude(ko, said);
     lastRes = r; lastIn = { ko:ko, said:said };
-    $('appBox').hidden = true;
+    $('appBox').hidden = true; $('tRes').hidden = true;
     renderResult(r, ko, said);
     saveHistory(r, ko, said);
   }catch(e){
@@ -611,9 +638,94 @@ function sendToApp(){
   try { navigator.clipboard && navigator.clipboard.writeText(text).catch(function(){}); } catch(e){}
   window.open(appUrl, '_blank', 'noopener');
   $('aNat').value = ''; $('aSave').disabled = false; $('aSaved').hidden = true; $('aShadowMsg').textContent = '';
-  $('cRes').hidden = true; $('appBox').hidden = false;
+  $('cRes').hidden = true; $('tRes').hidden = true; $('appBox').hidden = false;
   try { var o = J('hub_seen', {}); (o.review = o.review || {})[R.today()] = 1; localStorage.setItem('hub_seen', JSON.stringify(o)); } catch(e){}
 }
+
+/* ---------- 무료 번역: 크롬 내장 번역 → Google 번역 → MyMemory ---------- */
+function within(pr, ms){ return Promise.race([pr, new Promise(function(_, rj){ setTimeout(function(){ rj(new Error('timeout')); }, ms); })]); }
+async function freeTranslate(q, src, tgt){
+  try{
+    if('Translator' in self){
+      var av = await within(Translator.availability({ sourceLanguage:src, targetLanguage:tgt }), 3000);
+      if(av === 'available'){
+        var tr = await within(Translator.create({ sourceLanguage:src, targetLanguage:tgt }), 8000);
+        var out0 = await within(tr.translate(q), 10000);
+        if(out0) return { text:out0, via:'크롬 내장 번역' };
+      }
+    }
+  }catch(e){}
+  try{
+    var r = await within(fetch('https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=' + src + '&tl=' + tgt + '&q=' + encodeURIComponent(q.slice(0, 1500))), 8000);
+    if(r.ok){
+      var j = await r.json();
+      var out1 = (j && j[0] || []).map(function(x){ return x && x[0] || ''; }).join('').trim();
+      if(out1) return { text:out1, via:'Google 번역' };
+    }
+  }catch(e){}
+  try{
+    var r2 = await within(fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q.slice(0, 500)) + '&langpair=' + src + '|' + tgt), 8000);
+    var j2 = await r2.json();
+    var out2 = j2 && j2.responseData && j2.responseData.translatedText || '';
+    if(out2 && !/MYMEMORY WARNING|QUOTA/i.test(out2)){
+      var ta = document.createElement('textarea'); ta.innerHTML = out2;
+      return { text:ta.value, via:'MyMemory' };
+    }
+  }catch(e){}
+  return null;
+}
+var tLast = null;
+async function runTranslate(){
+  var ko = $('cKo').value.trim(), said = $('cEn').value.trim();
+  $('cErr').hidden = true;
+  if(!ko && !said){ $('cErr').textContent = '하고 싶은 말(한국어)이나 내 영어 중 하나는 써 주세요.'; $('cErr').hidden = false; return; }
+  if(rec) rec.stop();
+  quickCheck();
+  var btn = $('cTr'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 번역 중';
+  try{
+    var jobs = [ko ? freeTranslate(ko, 'ko', 'en') : Promise.resolve(null), said ? freeTranslate(said, 'en', 'ko') : Promise.resolve(null)];
+    var res = await Promise.all(jobs), fwd = res[0], back = res[1];
+    if((ko && !fwd) || (!ko && !back)){
+      $('tRes').hidden = true; $('cErr').textContent = '번역을 못 불러왔어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; $('cErr').hidden = false; return;
+    }
+    tLast = { ko:ko, said:said, en: fwd ? fwd.text : '' };
+    $('tFwd').hidden = !fwd;
+    if(fwd) $('tEn').textContent = fwd.text;
+    $('tCmpBox').hidden = !(fwd && said);
+    if(fwd && said){
+      var c = compare(fwd.text, said), p = Math.round(c.pct * 100);
+      $('tCmp').innerHTML = c.html;
+      $('tPct').textContent = '번역 문장의 단어 ' + p + '%를 내가 말했어요' + (p < 50 ? ' · 단어가 달라도 뜻이 맞으면 괜찮아요. 아래 "이렇게 전달돼요"를 확인해요' : '');
+      $('tPct').className = 'score ' + (p >= 75 ? 'good' : p >= 45 ? 'mid' : 'low');
+    }
+    $('tBackBox').hidden = !back;
+    if(back) $('tBack').textContent = back.text + (ko ? '  (내가 하려던 말: ' + ko + ')' : '');
+    $('tSave').hidden = !fwd; $('tSave').disabled = false; $('tSaved').hidden = true; $('tShadowMsg').textContent = '';
+    var via = [fwd, back].filter(Boolean).map(function(x){ return x.via; });
+    $('tVia').textContent = '번역: ' + via.filter(function(v, i){ return via.indexOf(v) === i; }).join(', ');
+    $('cRes').hidden = true; $('appBox').hidden = true; $('tRes').hidden = false;
+    $('tRes').scrollIntoView({ behavior:'smooth', block:'start' });
+    if(fwd) speak(fwd.text);
+    try { var o = J('hub_seen', {}); (o.review = o.review || {})[R.today()] = 1; localStorage.setItem('hub_seen', JSON.stringify(o)); } catch(e){}
+  } finally { btn.disabled = false; btn.textContent = '번역·비교 (무료)'; }
+}
+$('cTr').onclick = runTranslate;
+$('tListen').onclick = function(){ if(tLast) speak(tLast.en); };
+$('tShadow').onclick = function(){
+  if(!tLast || !tLast.en) return;
+  listen(function(t, fin){
+    if(!fin){ $('tShadowMsg').textContent = t; return; }
+    var p = Math.round(compare(tLast.en, t).pct * 100);
+    $('tShadowMsg').textContent = '따라 말하기: ' + p + '% ' + (p >= 85 ? '👍 좋아요' : '— 한 번 더 들어 보고 말해 봐요');
+    $('tShadowMsg').style.color = p >= 85 ? 'var(--good)' : 'var(--warn)';
+  }, $('tShadowMsg'), $('tShadow'));
+};
+$('tSave').onclick = function(){
+  if(!tLast || !tLast.en) return;
+  R.add('m:' + Date.now().toString(36), { en:tLast.en, kr:tLast.ko, sentence:true }, 1);
+  saveHistory({ natural:tLast.en, simple:'', score:null, mistakes:[], chunks:[] }, tLast.ko, tLast.said || '(번역)');
+  $('tSave').disabled = true; $('tSaved').hidden = false;
+};
 
 /* ---------- 이벤트 ---------- */
 function tab(name){
@@ -650,7 +762,7 @@ document.addEventListener('keydown', function(e){
 });
 
 $('cGo').onclick = runCoach;
-$('cEn').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); sendToApp(); } });
+$('cEn').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); runTranslate(); } });
 $('cEn').addEventListener('input', function(){ clearTimeout(qt); qt = setTimeout(quickCheck, 400); });
 var qt = 0;
 $('cApp').onclick = sendToApp;
@@ -702,7 +814,7 @@ $('rNextGo').onclick = function(){
   $('cKo').value = lastRes.try_next || ''; $('cEn').value = ''; $('cRes').hidden = true; $('cErr').hidden = true;
   window.scrollTo({ top:0, behavior:'smooth' }); $('cEn').focus();
 };
-if(!SR){ $('aShadow').hidden = true; $('mic').hidden = true; $('shadow').hidden = true; $('cMic').hidden = true; $('rShadow').hidden = true; }
+if(!SR){ $('tShadow').hidden = true; $('aShadow').hidden = true; $('mic').hidden = true; $('shadow').hidden = true; $('cMic').hidden = true; $('rShadow').hidden = true; }
 if(location.hash === '#coach') tab('coach');
 
 fetch('data/daily.json').then(function(r){ return r.json(); }).then(function(d){
