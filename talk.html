@@ -149,7 +149,7 @@ label small{font-weight:400;color:var(--sub)}
         <div class="sec"><h3>이렇게도 말해요</h3><p class="alt" id="alt" lang="en"></p></div>
         <div class="sec"><h3>한국 사람이 자주 하는 말 → 왜 어색할까</h3><p class="bad" id="bad" lang="en"></p><p class="why" id="why"></p></div>
         <div class="sec"><h3>통째로 외울 덩어리</h3><ul class="chunks" id="chunks"></ul></div>
-        <div class="sec" id="askCoachBox"><button class="btn ghost wide" id="askCoach" type="button">✍️ 내 답을 Claude에게 자세히 고쳐 받기</button></div>
+        <div class="sec" id="askCoachBox"><button class="btn ghost wide" id="askCoach" type="button">✍️ 내 답을 Claude 앱에서 자세히 고쳐 받기</button></div>
         <div class="grade" id="grade">
           <button data-g="0" type="button">다시<small>조금 뒤 한 번 더</small></button>
           <button data-g="1" type="button">어려움<small>내일</small></button>
@@ -178,14 +178,33 @@ label small{font-weight:400;color:var(--sub)}
       <textarea id="cEn" lang="en" autocapitalize="off" spellcheck="false" placeholder="예: When I was cleaning my house, I found some stuff that have memorable memory."></textarea>
       <div class="row">
         <button class="btn ghost mic" id="cMic" type="button">🎤 말하기</button>
-        <button class="btn" id="cGo" type="button">고쳐 받기</button>
+        <button class="btn" id="cApp" type="button">Claude 앱에서 고쳐 받기</button>
       </div>
       <div class="listening" id="cListening"></div>
+      <ul class="fix" id="quick" hidden></ul>
+      <p class="note" style="margin:8px 0 0">구독 중인 Claude 앱(claude.ai)으로 질문을 보내요. <b>추가 비용 없음.</b> 질문은 클립보드에도 복사돼서, 앱에 붙여넣기만 해도 돼요.</p>
+      <button class="hintbtn" id="cGo" type="button">API 키로 이 화면에서 바로 고치기 (유료)</button>
       <p class="err" id="cErr" hidden></p>
     </div>
 
+    <div class="panel" id="appBox" hidden>
+      <h2>Claude 앱에서 받은 문장 가져오기</h2>
+      <p class="note" style="margin:0">Claude 답의 <b>"원어민이라면"</b> 문장을 복사해서 붙여 넣으면 듣기·따라 말하기를 하고, 복습 카드로 저장할 수 있어요.</p>
+      <textarea id="aNat" lang="en" autocapitalize="off" spellcheck="false" style="min-height:64px" placeholder="예: I was cleaning up my place and came across some old stuff that brought back a lot of memories."></textarea>
+      <div class="row">
+        <button class="btn ghost" id="aListen" type="button">🔊 듣기</button>
+        <button class="btn ghost" id="aShadow" type="button">🎤 따라 말하기</button>
+      </div>
+      <div class="listening" id="aShadowMsg"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="aSave" type="button">복습 카드로 저장</button>
+        <button class="btn ghost" id="aReopen" type="button">앱 다시 열기</button>
+      </div>
+      <p class="note" id="aSaved" hidden>저장했어요. 내일부터 "꺼내 쓰기 복습"에 나와요.</p>
+    </div>
+
     <div class="panel" id="keyBox" hidden>
-      <h2>Claude 연결 (한 번만)</h2>
+      <h2>API 키로 바로 고치기 (선택, 유료)</h2>
       <p class="note">내 Anthropic API 키로 Claude가 문장을 고쳐 줘요. 키는 <b>이 기기 브라우저에만</b> 저장되고, Speaking 앱의 "매일 영어 사전"과 같이 써요. 키는 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>에서 만들 수 있고, 한 문장에 보통 10~30원 정도 나가요.</p>
       <input type="password" id="keyIn" placeholder="sk-ant-..." autocomplete="off">
       <div class="row" style="margin-top:10px"><button class="btn" id="keySave" type="button">저장하고 고쳐 받기</button></div>
@@ -480,6 +499,7 @@ async function runCoach(){
   try{
     var r = await askClaude(ko, said);
     lastRes = r; lastIn = { ko:ko, said:said };
+    $('appBox').hidden = true;
     renderResult(r, ko, said);
     saveHistory(r, ko, said);
   }catch(e){
@@ -529,6 +549,72 @@ function renderHist(){
   }).join('');
 }
 
+/* ---------- 돈 안 드는 방법 1: 자주 하는 실수 바로 찾기 (브라우저 안에서) ---------- */
+var RULES = [
+  [/\b(stuff|information|advice|furniture|homework|luggage|equipment|news)\s+(that|which)\s+have\b/i, '$1 that has', '셀 수 없는 명사(stuff, information…)는 단수 동사를 써요.'],
+  [/\b(stuffs|informations|advices|furnitures|homeworks|luggages|equipments)\b/i, '', '셀 수 없는 명사라 -s를 붙이지 않아요.'],
+  [/\bmany works\b|\btoo many work\b/i, 'a lot of work', 'work(일)는 셀 수 없어요.'],
+  [/\bmemorable memor(y|ies)\b/i, 'brought back memories', "'기억에 남는 기억'이라 뜻이 겹쳐요. 추억이 떠오르면 bring back memories."],
+  [/\buntil (tomorrow|today|monday|tuesday|wednesday|thursday|friday|next|the end)\b/i, 'by $1', '마감은 until이 아니라 by (~까지 끝내기).'],
+  [/\breceiv(e|ed|ing) (a lot of |much )?stress\b/i, 'be stressed out', "스트레스를 '받다'는 receive가 아니라 be stressed (out)."],
+  [/\b(do|did|doing) (an )?effort\b/i, 'make an effort', '노력하다는 make an effort / try to.'],
+  [/\beat delivery\b/i, 'order in / get delivery', '배달시키다는 order in / get delivery.'],
+  [/\b(i am|i'm|i was) (boring|interesting|exciting|tiring|confusing|annoying)\b/i, '', '내 기분이면 -ed (bored, interested…). -ing는 남을 그렇게 만드는 쪽이에요.'],
+  [/\bmake (a )?promise with\b|\bhave (a )?promise with\b|\bhad (a )?promise with\b/i, 'have plans with', '만나기로 한 약속은 promise가 아니라 plans.'],
+  [/\b(went|go|going) to home\b/i, 'go home', 'home 앞에는 to를 안 써요.'],
+  [/\bdiscuss about\b/i, 'discuss', 'discuss는 about 없이 바로 목적어를 써요.'],
+  [/\b(the )?car (was|is) (very |so )?(blocked|stuck)\b/i, 'traffic was terrible', '막히는 건 car가 아니라 traffic.'],
+  [/\b(throw|threw)(?! (out|away|up|a |the ball|it at))\b/i, 'throw out / throw away', 'throw만 쓰면 던지다예요. 버리다는 throw out / away.'],
+  [/\bslept late\b/i, 'overslept', '늦잠 자다는 oversleep.'],
+  [/\b(i|we) (can't|cannot) eat spicy food well\b/i, "can't handle spicy food", "'잘 못 먹다'는 can't handle."],
+  [/\bvery (delicious|exhausted|starving|huge|terrible|awful|amazing)\b/i, 'so / really $1', '이미 강한 형용사 앞엔 very 대신 so / really.'],
+  [/\bmy feeling (was|is) (good|bad)\b/i, 'I felt good / it felt great', '기분이 좋았다는 I felt good / It felt great.'],
+  [/\b(after a long time)\b/i, 'for the first time in a while', '오랜만에는 for the first time in a while.'],
+  [/\bdon't care\b/i, "don't worry about it", "신경 쓰지 마는 don't worry about it. don't care는 '관심 없어'로 차갑게 들려요."]
+];
+function quickCheck(){
+  var t = $('cEn').value, out = [];
+  RULES.forEach(function(r){
+    var m = t.match(r[0]);
+    if(m){
+      var right = r[1] ? m[0].replace(r[0], r[1]) : '';
+      out.push('<li><span class="w" lang="en">' + esc(m[0]) + '</span>' + (right ? ' → <span class="r" lang="en">' + esc(right) + '</span>' : '') + '<p>' + esc(r[2]) + '</p></li>');
+    }
+  });
+  $('quick').hidden = !out.length;
+  $('quick').innerHTML = out.length ? '<li style="border:0;padding-bottom:0"><b class="note">바로 찾은 실수 (무료)</b></li>' + out.join('') : '';
+}
+
+/* ---------- 돈 안 드는 방법 2: 구독 중인 Claude 앱으로 보내기 ---------- */
+var appUrl = 'https://claude.ai/new';
+function appPrompt(ko, said){
+  return [
+    '나는 영어를 읽을 수는 있지만, 쉬운 일상 문장을 말하려고 하면 단어가 안 떠오르고 한국어를 그대로 옮기게 돼. 내가 말해 본 문장을 고쳐 줘.',
+    ko ? '하고 싶은 말(한국어): ' + ko : '',
+    '내가 말한 영어: ' + said,
+    '',
+    '아래 순서로 짧게 답해 줘.',
+    '1. 원어민이라면: 미국 친구가 대화에서 실제로 말하는 문장 (쉬운 단어, 축약형, 내 뜻과 내용 그대로, 한두 문장)',
+    '2. 더 쉽게: 내가 지금 바로 말할 수 있는 더 짧은 문장',
+    '3. 고칠 점: 중요한 것만 최대 4개. "내가 쓴 말 → 고친 말" 하고, 왜 그런지 한국어 한 줄 (한국어식 습관 이름도)',
+    '4. 통째로 외울 덩어리 표현 2~4개와 뜻 (come across처럼 기본형으로)',
+    '5. 이어서 말해 볼 비슷한 상황의 한국어 문장 하나'
+  ].filter(function(x, i){ return x !== '' || i === 3; }).join('\n');
+}
+function sendToApp(){
+  var ko = $('cKo').value.trim(), said = $('cEn').value.trim();
+  $('cErr').hidden = true;
+  if(!said){ $('cErr').textContent = '먼저 영어로 말하거나 써 주세요. 몇 단어만이라도 괜찮아요.'; $('cErr').hidden = false; return; }
+  if(rec) rec.stop();
+  var text = appPrompt(ko, said);
+  appUrl = 'https://claude.ai/new?q=' + encodeURIComponent(text);
+  try { navigator.clipboard && navigator.clipboard.writeText(text).catch(function(){}); } catch(e){}
+  window.open(appUrl, '_blank', 'noopener');
+  $('aNat').value = ''; $('aSave').disabled = false; $('aSaved').hidden = true; $('aShadowMsg').textContent = '';
+  $('cRes').hidden = true; $('appBox').hidden = false;
+  try { var o = J('hub_seen', {}); (o.review = o.review || {})[R.today()] = 1; localStorage.setItem('hub_seen', JSON.stringify(o)); } catch(e){}
+}
+
 /* ---------- 이벤트 ---------- */
 function tab(name){
   ['practice','coach','hist'].forEach(function(t){ $(t).hidden = t !== name; });
@@ -553,7 +639,7 @@ $('shadow').onclick = function(){
 };
 $('chunks').onclick = function(e){ var b = e.target.closest('button'); if(b) speak(cur.c.ch[+b.dataset.i][0].replace(/~|\.\.\./g, '')); };
 $('grade').onclick = function(e){ var b = e.target.closest('button'); if(b) gradeIt(+b.dataset.g); };
-$('askCoach').onclick = function(){ $('cKo').value = cur.c.ko; $('cEn').value = lastSaid; tab('coach'); runCoach(); };
+$('askCoach').onclick = function(){ $('cKo').value = cur.c.ko; $('cEn').value = lastSaid; tab('coach'); quickCheck(); sendToApp(); };
 $('again').onclick = startSet;
 $('toCoach').onclick = function(){ $('cKo').value = ''; $('cEn').value = ''; $('cRes').hidden = true; tab('coach'); $('cKo').focus(); };
 $('said').addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); reveal(); } });
@@ -564,7 +650,29 @@ document.addEventListener('keydown', function(e){
 });
 
 $('cGo').onclick = runCoach;
-$('cEn').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); runCoach(); } });
+$('cEn').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); sendToApp(); } });
+$('cEn').addEventListener('input', function(){ clearTimeout(qt); qt = setTimeout(quickCheck, 400); });
+var qt = 0;
+$('cApp').onclick = sendToApp;
+$('aReopen').onclick = function(){ window.open(appUrl, '_blank', 'noopener'); };
+$('aListen').onclick = function(){ speak($('aNat').value.trim()); };
+$('aShadow').onclick = function(){
+  var target = $('aNat').value.trim(); if(!target) return;
+  listen(function(t, fin){
+    if(!fin){ $('aShadowMsg').textContent = t; return; }
+    var p = Math.round(compare(target, t).pct * 100);
+    $('aShadowMsg').textContent = '따라 말하기: ' + p + '% ' + (p >= 85 ? '👍 좋아요' : '— 한 번 더 들어 보고 말해 봐요');
+    $('aShadowMsg').style.color = p >= 85 ? 'var(--good)' : 'var(--warn)';
+  }, $('aShadowMsg'), $('aShadow'));
+};
+$('aSave').onclick = function(){
+  var nat = $('aNat').value.trim().replace(/^["“]|["”]$/g, '');
+  if(!nat) return;
+  var ko = $('cKo').value.trim(), said = $('cEn').value.trim();
+  R.add('m:' + Date.now().toString(36), { en:nat, kr:ko || ('내가 하려던 말: ' + said), sentence:true }, 1);
+  saveHistory({ natural:nat, simple:'', score:null, mistakes:[], chunks:[] }, ko, said);
+  $('aSave').disabled = true; $('aSaved').hidden = false;
+};
 $('cMic').onclick = function(){ listen(function(t){ $('cEn').value = t; }, $('cListening'), $('cMic')); };
 $('keySave').onclick = function(){
   var k = $('keyIn').value.trim();
@@ -594,7 +702,7 @@ $('rNextGo').onclick = function(){
   $('cKo').value = lastRes.try_next || ''; $('cEn').value = ''; $('cRes').hidden = true; $('cErr').hidden = true;
   window.scrollTo({ top:0, behavior:'smooth' }); $('cEn').focus();
 };
-if(!SR){ $('mic').hidden = true; $('shadow').hidden = true; $('cMic').hidden = true; $('rShadow').hidden = true; }
+if(!SR){ $('aShadow').hidden = true; $('mic').hidden = true; $('shadow').hidden = true; $('cMic').hidden = true; $('rShadow').hidden = true; }
 if(location.hash === '#coach') tab('coach');
 
 fetch('data/daily.json').then(function(r){ return r.json(); }).then(function(d){
