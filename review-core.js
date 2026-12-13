@@ -84,7 +84,7 @@
   }
 
   function srcName(id) {
-    return { t: '토익 보카', o: 'OPIc IH', b: 'Book Study', w: 'WSJ', d: '매일 영어 사전' }[id.charAt(0)] || '';
+    return { t: '토익 보카', o: 'OPIc IH', b: 'Book Study', w: 'WSJ', d: '매일 영어 사전', e: '내 이야기 영어로', m: '내가 고친 문장' }[id.charAt(0)] || '';
   }
 
   /* 평가 반영: 0 다시 · 1 어려움 · 2 좋음 · 3 쉬움 */
@@ -110,6 +110,16 @@
     return it;
   }
 
+  /* 복습 목록에 바로 넣기 (내 이야기 영어로에서 고친 문장 등). 이미 있으면 내용만 새로 */
+  function add(id, snapshot, inDays) {
+    var st = loadState();
+    var it = st.items[id] || { b: 0, n: 0, lapses: 0, due: addDays(today(), inDays == null ? 1 : inDays) };
+    it.c = snapshot;
+    st.items[id] = it;
+    saveState(st);
+    return it;
+  }
+
   function markSeen() {
     try {
       var o = J('hub_seen') || {};
@@ -121,7 +131,7 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   root.HubReview = {
-    plan: plan, grade: grade, loadState: loadState, learnedItems: learnedItems, today: today,
+    plan: plan, grade: grade, add: add, srcName: srcName, loadState: loadState, learnedItems: learnedItems, today: today,
     INTERVALS: INTERVALS, DAILY_NEW: DAILY_NEW, DAILY_MAX: DAILY_MAX
   };
 })(this);

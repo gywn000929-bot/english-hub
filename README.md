@@ -9,6 +9,7 @@
 - **영역 탭:** 말하기 · 쓰기 · 시험 · 읽기로 나눠 볼 수 있어요.
 - **앱 카드:** 앱마다 진도, 마지막 공부한 날, 하위 화면 바로가기가 있어요.
 - **꺼내 쓰기 복습 (`review.html`):** 아래에 따로 설명했어요.
+- **내 이야기 영어로 (`talk.html`):** 쉬운 일상 문장을 말하는 연습이에요. 10개 주제에 60문장(`data/daily.json`, 직접 쓴 내용)이 있어요. 한국어 상황을 보고 말한 뒤, 자연스러운 문장, 한국 사람이 자주 하는 어색한 표현과 그 이유, 통째로 외울 덩어리 표현을 봐요. "내 문장 고치기"에서는 내 API 키로 Claude가 내 문장을 고쳐 줘요. 키는 Speaking 앱과 같은 `ded-anthropic-key`에 저장돼요. 고친 기록은 `hub_mine`에 남고, 연습한 문장(`e:`)과 저장한 문장(`m:`)은 꺼내 쓰기 복습으로 들어가요.
 - 휴대폰 홈 화면에 앱처럼 설치할 수 있어요(PWA).
 
 ## 꺼내 쓰기 복습
@@ -72,6 +73,7 @@
 
 - `index.html`: 대시보드
 - `review.html`, `review-core.js`: 꺼내 쓰기 복습
+- `talk.html`, `data/daily.json`: 내 이야기 영어로
 - `data/bank.json`, `tools/build-bank.js`: 토익·OPIc 복습 문제 은행
 - `manifest.webmanifest`, `sw.js`, `icons/`: 홈 화면 설치용
 - `fonts/`: Pretendard (SIL OFL, `fonts/OFL-Pretendard.txt`)
